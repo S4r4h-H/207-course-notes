@@ -43,6 +43,13 @@ import java.util.Locale;
  */
 public class OrderSummary {
 
+    // >>> ADDED: named constants replacing the magic numbers (0.13, 200.0, 0.10, 100.0).
+    private static final double PREMIUM_ITEM_THRESHOLD = 100.0;
+    private static final double DISCOUNT_THRESHOLD = 200.0;
+    private static final double DISCOUNT_RATE = 0.10;
+    private static final double TAX_RATE = 0.13;
+    // <<< ADDED
+
   /**
    * Builds a human-readable, multi-line summary of an order.
    *
@@ -56,45 +63,96 @@ public class OrderSummary {
    * @return the formatted summary, with lines separated by {@code \n}
    */
   public static String summarize(String customer, String[] itemNames, double[] itemPrices) {
-    // TODO (Slide Statements, 13.6): these three declarations are a long way from
-    //      the code that first uses them. Slide each one down to its first use.
-    double subtotal = 0.0;
-    int premiumCount = 0;
-    double discount = 0.0;
+      // >>> REMOVED (Slide Statements, 13.6): these three declarations moved
+      //     down into the helper methods where they're first used.
+      // double subtotal = 0.0;
+      // int premiumCount = 0;
+      // double discount = 0.0;
+      // <<< REMOVED
 
-    // TODO (Split Loop, 13.5): this single loop does two unrelated jobs —
-    //      accumulating the subtotal and counting premium items. Split it into
-    //      two loops, then consider Extract Method (13.2) on each one.
-    for (int i = 0; i < itemPrices.length; i++) {
-      subtotal += itemPrices[i];
-      if (itemPrices[i] >= 100.0) {
-        premiumCount++;
-      }
-    }
+      // >>> CHANGED (Split Loop 13.5 + Extract Method 13.2): the single loop
+      //     became two method calls, each with its own loop.
+      double subtotal = calculateSubtotal(itemPrices);
+      int premiumCount = countPremiumItems(itemPrices);
+      // <<< CHANGED
 
-    // TODO: replace the magic numbers below with named constants.
-    if (subtotal > 200.0) {
-      discount = subtotal * 0.10;
-    }
-    double taxable = subtotal - discount;
-    double tax = taxable * 0.13;
-    double total = taxable + tax;
+      // >>> CHANGED: magic numbers replaced with constants.
+      // double discount = (subtotal > 200.0) ? subtotal * 0.10 : 0.0;
+      double discount = calculateDiscount(subtotal);
+      // <<< CHANGED
+      double taxable = subtotal - discount;
+      // >>> CHANGED: 0.13 -> TAX_RATE
+      double tax = taxable * TAX_RATE;
+      // <<< CHANGED
+      double total = taxable + tax;
 
-    // TODO (Extract Method, 13.2): everything from here down is one job —
-    //      formatting the report. Pull it out into its own well-named method
-    //      (and the per-item line into a second one).
-    StringBuilder report = new StringBuilder();
-    report.append("Order summary for ").append(customer).append("\n");
-    report.append("----------------------\n");
-    for (int i = 0; i < itemNames.length; i++) {
-      report.append(String.format(Locale.US, "%s: $%.2f\n", itemNames[i], itemPrices[i]));
-    }
-    report.append(String.format(Locale.US, "Items: %d\n", itemNames.length));
-    report.append(String.format(Locale.US, "Premium items: %d\n", premiumCount));
-    report.append(String.format(Locale.US, "Subtotal: $%.2f\n", subtotal));
-    report.append(String.format(Locale.US, "Discount: $%.2f\n", discount));
-    report.append(String.format(Locale.US, "Tax: $%.2f\n", tax));
-    report.append(String.format(Locale.US, "Total: $%.2f", total));
-    return report.toString();
+// >>> CHANGED (Extract Method, 13.2): report building pulled out.
+      return buildReport(customer, itemNames, itemPrices, premiumCount,
+              subtotal, discount, tax, total);
+      // <<< CHANGED
   }
+
+    // >>> ADDED: extracted from the first half of the original single loop.
+    private static double calculateSubtotal(double[] itemPrices) {
+        // >>> MOVED (Slide Statements): was declared at top of summarize().
+        double subtotal = 0.0;
+        // <<< MOVED
+        for (double price : itemPrices) {
+            subtotal += price;
+        }
+        return subtotal;
+    }
+    // <<< ADDED
+
+    // >>> ADDED: extracted from the second half of the original single loop.
+    private static int countPremiumItems(double[] itemPrices) {
+        // >>> MOVED (Slide Statements): was declared at top of summarize().
+        int premiumCount = 0;
+        // <<< MOVED
+        for (double price : itemPrices) {
+            // >>> CHANGED: 100.0 -> PREMIUM_ITEM_THRESHOLD
+            if (price >= PREMIUM_ITEM_THRESHOLD) {
+                // <<< CHANGED
+                premiumCount++;
+            }
+        }
+        return premiumCount;
+    }
+    // <<< ADDED
+
+    // >>> ADDED: extracted from the discount if-block.
+    private static double calculateDiscount(double subtotal) {
+        // >>> CHANGED: 200.0 -> DISCOUNT_THRESHOLD, 0.10 -> DISCOUNT_RATE
+        return subtotal > DISCOUNT_THRESHOLD ? subtotal * DISCOUNT_RATE : 0.0;
+        // <<< CHANGED
+    }
+    // <<< ADDED
+
+    // >>> ADDED: extracted from the original report-building block at the end.
+    private static String buildReport(String customer, String[] itemNames, double[] itemPrices,
+                                      int premiumCount, double subtotal, double discount,
+                                      double tax, double total) {
+        StringBuilder report = new StringBuilder();
+        report.append("Order summary for ").append(customer).append("\n");
+        report.append("----------------------\n");
+        for (int i = 0; i < itemNames.length; i++) {
+            // >>> CHANGED (Extract Method): per-item line pulled into formatItemLine().
+            report.append(formatItemLine(itemNames[i], itemPrices[i]));
+            // <<< CHANGED
+        }
+        report.append(String.format(Locale.US, "Items: %d\n", itemNames.length));
+        report.append(String.format(Locale.US, "Premium items: %d\n", premiumCount));
+        report.append(String.format(Locale.US, "Subtotal: $%.2f\n", subtotal));
+        report.append(String.format(Locale.US, "Discount: $%.2f\n", discount));
+        report.append(String.format(Locale.US, "Tax: $%.2f\n", tax));
+        report.append(String.format(Locale.US, "Total: $%.2f", total));
+        return report.toString();
+    }
+    // <<< ADDED
+
+    // >>> ADDED: extracted per-item line formatting.
+    private static String formatItemLine(String name, double price) {
+        return String.format(Locale.US, "%s: $%.2f\n", name, price);
+    }
+    // <<< ADDED
 }

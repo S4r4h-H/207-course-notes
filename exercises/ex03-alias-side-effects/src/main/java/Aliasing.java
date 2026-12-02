@@ -40,6 +40,16 @@ public class Aliasing {
      */
     public static void addInPlace(int[] arr, int amount) {
         // TODO: complete
+
+        // §1.9: the call addInPlace(data, 10) is essentially `arr = data;`, so
+        // `arr` is already an alias of the caller's array. This local just makes
+        // the aliasing explicit for the exercise.
+
+        int[] arrAlias = arr;
+        for (int i = 0; i < arrAlias.length; i++) {
+            arrAlias[i] += amount;
+        }
+
     }
 
     /**
@@ -52,6 +62,12 @@ public class Aliasing {
      */
     public static int[] addCopy(int[] arr, int amount) {
         // TODO: complete
-        return new int[1];
+        // return new int[1];
+
+        int[] arrCopy = new int[arr.length];
+        for (int i = 0; i < arr.length; i++) {
+            arrCopy[i] = arr[i] + amount;
+        }
+        return arrCopy;
     }
 }
